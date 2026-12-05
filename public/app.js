@@ -288,6 +288,9 @@ const ro = w => { const c = w.charCodeAt(w.length - 1) - 0xAC00; return w + (c >
 function render() {
   renderBrand(); renderTop();
   const g = G();
+  const scr = `${view}|${R?.code || ""}|${g ? (g.step === "end" ? "end" : "game") : "lobby"}`;
+  if (UI.scr !== undefined && UI.scr !== scr) window.scrollTo(0, 0);
+  UI.scr = scr;
   document.body.classList.toggle("ingame", view === "room" && !!R);
   document.body.classList.toggle("has-chat", view === "room" && !!R);
   $("hero").classList.toggle("title", view === "title");
@@ -298,6 +301,7 @@ function render() {
   else if (!g) renderLobby();
   else if (g.step === "end") renderEnd();
   else renderBoard();
+  if (!$("mobAct")) document.body.classList.remove("has-act");
   renderQuests();
   renderOv();
 }
@@ -377,22 +381,22 @@ function renderRooms() {
   if (document.getElementById("rlist") && UI.roomsDrawn) { $("rlist").innerHTML = items; $("onlineN").textContent = online ? `지금 ${online}명 접속` : ""; return; }
   UI.roomsDrawn = true;
   $("main").innerHTML = `
-    <div class="lobby-grid">
-      <section class="panel stack">
-        <div class="field"><label for="nm">내 이름</label><input class="inp" id="nm" maxlength="10" placeholder="판에 보일 이름" value="${esc(myName)}" autocomplete="off"></div>
+    <div class="lobby-grid rooms-grid">
+      <section class="panel stack ga-me">
+        <div class="field"><label for="nm">내 이름</label><input class="inp" id="nm" maxlength="10" placeholder="판에 보일 이름" value="${esc(myName)}" autocomplete="off" enterkeyhint="done"></div>
+        <div><p class="kicker">초대 코드</p><h3>코드로 들어가기</h3></div>
+        <div class="row join-row"><input class="inp code-inp" id="jc" maxlength="4" placeholder="ABCD" value="${esc(inviteCode)}" autocomplete="off" autocapitalize="characters" enterkeyhint="go"><button class="btn gold" data-act="joinCode">들어가기</button></div>
+      </section>
+      <section class="panel stack ga-list">
+        <div class="row" style="justify-content:space-between"><div><p class="kicker">열린 방</p><h3>대기실 목록</h3></div><span class="online" id="onlineN">${online ? `지금 ${online}명 접속` : ""}</span></div>
+        <div class="rlist" id="rlist">${items}</div>
+        <p class="note">방을 눌러 들어갑니다. 5명이 모여야 시작할 수 있고, 진행 중인 방에는 들어갈 수 없습니다.</p>
+      </section>
+      <section class="panel stack ga-make">
         <div><p class="kicker">방 만들기</p><h3>새 방을 엽니다</h3></div>
         <div class="field"><label for="rt">방 이름 (선택)</label><input class="inp" id="rt" maxlength="20" placeholder="예: 금요일 저녁 판" autocomplete="off"></div>
         <div class="row"><label class="opt" style="width:auto;flex:1" ><input type="checkbox" id="rp" style="accent-color:var(--gold)"> <span><span class="t" style="font-size:15px">비공개</span> <span class="d">목록에 코드가 안 보입니다</span></span></label></div>
         <button class="btn gold big wide" data-act="create">방 만들기</button>
-        <div style="border-top:1px solid var(--line);padding-top:14px" class="stack">
-          <div><p class="kicker">초대 코드</p><h3>코드로 들어가기</h3></div>
-          <div class="row"><input class="inp code-inp" id="jc" maxlength="4" placeholder="ABCD" value="${esc(inviteCode)}" autocomplete="off" autocapitalize="characters"><button class="btn gold" data-act="joinCode">들어가기</button></div>
-        </div>
-      </section>
-      <section class="panel stack">
-        <div class="row" style="justify-content:space-between"><div><p class="kicker">열린 방</p><h3>대기실 목록</h3></div><span class="online" id="onlineN">${online ? `지금 ${online}명 접속` : ""}</span></div>
-        <div class="rlist" id="rlist">${items}</div>
-        <p class="note">5명이 모여야 시작할 수 있습니다. 진행 중인 방에는 들어갈 수 없습니다.</p>
       </section>
     </div>${legalHTML()}`;
   if (cur && $(cur)) $(cur).focus();
@@ -509,6 +513,7 @@ function boardSkeleton() {
   UI.roomsDrawn = false;
   $("main").innerHTML = `<div class="board" id="board">
     <div class="left"><div class="gstat" id="gstat" aria-live="polite"></div><div class="stage-wrap" id="stageWrap"></div><section class="panel chron" id="chron"></section></div>
+    <div class="mob-act" id="mobAct" hidden></div>
     <aside class="side"><div class="panel qt" id="qtrack"></div><section class="panel dock" id="dock"></section>${chatHTML()}</aside></div>`;
   scrollChat();
 }
@@ -663,7 +668,7 @@ function scoreNow(g) {
   return { ok, fail };
 }
 function alertsNow(g) {
-  const { ok, fail } = scoreNow(g), out = [], live = !["assassin", "end"].includes(g.step);
+  const { ok, fail } = scoreNow(g), out = [], live = !["assassin", "end"].includes(g.step) && ok < 3 && fail < 3;
   if (!live) return out;
   if ((g.step === "team" || g.step === "vote") && g.rejects === 4)
     out.push({ key: `r4-${g.round}`, cls: "bad pulse", icon: "⚠", t: `이번 원정대도 부결되면 ${J(SIDE().evil, "이", "가")} 바로 이깁니다`, s: `부결 4 / 5 · 다섯 번째 부결은 곧 패배` });
@@ -683,7 +688,7 @@ function renderStatus() {
   let main = "", mine = false, tone = "";
   switch (g.step) {
     case "reveal": mine = !g.seats[me].seen; main = mine ? "내 역할을 확인하세요" : "다른 사람들이 역할을 확인하는 중"; break;
-    case "team": mine = L; main = L ? `내가 ${T.leader}입니다 · 탁자에서 원정대 <em>${need}명</em>을 고르세요` : `${T.leader} ${who(g.leader)}${P(nameAt(g.leader), "이", "가")} 원정대 <em>${need}명</em>을 고르는 중`; break;
+    case "team": mine = L; main = L ? `내가 ${T.leader}입니다 · 사람을 눌러 원정대 <em>${need}명</em>을 고르세요` : `${T.leader} ${who(g.leader)}${P(nameAt(g.leader), "이", "가")} 원정대 <em>${need}명</em>을 고르는 중`; break;
     case "vote": mine = g.myVote == null; main = mine ? `표를 내세요 · 이 원정대를 보낼까요?` : `표결 중 · 모두 내면 한꺼번에 열립니다`; break;
     case "voteResult": {
       const h = g.history[g.history.length - 1];
@@ -849,6 +854,8 @@ function renderDock() {
   if (isHost() && g.step !== "end") a += `<p class="note" style="margin-top:4px">돌아오지 않는 사람이 있으면 <button class="btn sm ghost" data-act="abort" style="padding:2px 8px">판 접기</button></p>`;
   dock.className = `panel dock ${kind}`;
   dock.innerHTML = a;
+  const mob = $("mobAct"), main = dock.querySelector(".btn.myturn");
+  if (mob) { mob.innerHTML = main ? main.outerHTML : ""; mob.hidden = !main; document.body.classList.toggle("has-act", !!main); }
 }
 
 function faceHTML(c) {

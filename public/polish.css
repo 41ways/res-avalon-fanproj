@@ -52,8 +52,14 @@
 .empty { padding: 30px 18px; border-radius: 12px; }
 
 /* 대기실 · 판: 칸 사이를 벌리고, 오른쪽 기둥을 조금 넓게 */
-.lobby-grid.room { grid-template-columns: minmax(0, 1.2fr) minmax(340px, 420px); }
-.board { grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); gap: 28px; }
+/* 두 칸 배치는 넓은 화면에서만. 좁은 화면 규칙을 덮어 왼쪽 칸이 0px 로 눌리던 것(휴대폰 대기실·판) */
+@media (min-width: 901px) {
+  .lobby-grid.room { grid-template-columns: minmax(0, 1.2fr) minmax(340px, 420px); }
+  .board { grid-template-columns: minmax(0, 1fr) minmax(320px, 420px); gap: 28px; }
+}
+@media (max-width: 900px) {
+  .lobby-grid.room, .board { grid-template-columns: minmax(0, 1fr); }
+}
 .left { gap: 20px; }
 .hall { border-radius: 20px; }
 .dock { gap: 14px; }
@@ -210,7 +216,7 @@ body:not(.ingame) .hero:not(.title) .quests { display: none; }
   .picks { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .dc { width: 66px; }
 }
-@media (max-width: 420px) { .picks { grid-template-columns: repeat(2, minmax(0, 1fr)); } .pk-d { display: none; } }
+@media (max-width: 420px) { .picks { gap: 7px; } .pk { padding: 6px 5px 8px; } .pk-t { font-size: 13.5px; } .pk-d { display: none; } }
 
 /* ─────────────────────────────────────────────────────────────
    투표: 내 차례면 탁자를 흐리게 깔고 가운데에서 인장을 고른다
@@ -295,7 +301,7 @@ body:not(.ingame) .hero:not(.title) .quests { display: none; }
 .gs-al.good b { color: var(--gold-hi); }
 .gs-al.info { border-color: rgba(127, 214, 207, .4); background: rgba(20, 60, 62, .3); }
 .gs-al.info .ic { background: rgba(127, 214, 207, .2); color: var(--teal); border: 1px solid var(--teal); }
-@media (max-width: 600px) { .gs-main { flex-wrap: wrap; } .gs-score { order: -1; margin-left: auto; } .gs-t { flex-basis: 100%; } }
+
 
 /* 탁자: 아직 안 낸 사람 머리 위 '생각 중' 말풍선 */
 .pc.wait::before { content: "···"; position: absolute; z-index: 6; left: 50%; top: calc(var(--u) * -2.6); transform: translateX(-50%);
@@ -306,3 +312,151 @@ body:not(.ingame) .hero:not(.title) .quests { display: none; }
 
 /* 투표 창: 다시 그려져도 도장 연출은 한 번만 */
 .vt-seals.still .vt-s.go img { animation: none; transform: rotate(-8deg); }
+
+/* ─────────────────────────────────────────────────────────────
+   휴대폰 (2026-12-05): 한 손으로 보고 누르기 쉽게
+   ───────────────────────────────────────────────────────────── */
+/* 방 목록: 넓은 화면은 왼쪽(이름·코드 / 새 방) · 오른쪽(목록), 휴대폰은 이름·코드 → 목록 → 새 방 */
+.rooms-grid { grid-template-areas: "me list" "make list"; }
+.rooms-grid .ga-me { grid-area: me; } .rooms-grid .ga-list { grid-area: list; } .rooms-grid .ga-make { grid-area: make; }
+.join-row { flex-wrap: nowrap; }
+.join-row .code-inp { flex: 1; max-width: none; }
+@media (max-width: 880px) { .rooms-grid { grid-template-areas: "me" "list" "make"; } }
+
+@media (max-width: 600px) {
+  /* 처음 화면: 성이 보이게, 첫 단추가 첫 화면 안에 */
+  .hero.title { min-height: 68svh; }
+  .hero.title .hero-bg { object-position: 24% 55%; }
+  .hero.title .brand h1 { font-size: clamp(48px, 15vw, 72px); }
+  .title-acts { padding: 18px 0 32px; gap: 10px; }
+  .title-acts .btn.big { padding: 15px 18px; font-size: 17px; }
+  .online { flex-basis: 100%; justify-content: center; }
+  .feat .panel p { font-size: 15px; }
+  .legal { opacity: .88; font-size: 12.5px; }
+
+  /* 판 머리줄: 로고는 AVALON 만, 단추는 손가락 크기 */
+  .ingame .brand .wm-pre { display: none; }
+  .ingame .brand h1 { font-size: 22px; }
+  .topnav .btn.sm { min-height: 38px; padding: 6px 10px; }
+  .topnav .btn .long { display: none; }
+
+  /* 상황 띠: 한 줄 안에 점수까지 */
+  .gs-main { padding: 11px 12px; gap: 9px; }
+  .gs-t { font-size: 15.5px; }
+  .gs-score { font-size: 12px; padding: 3px 8px; gap: 4px; }
+  .gs-al { padding: 10px 12px; gap: 10px; }
+  .gs-al b { font-size: 15px; }
+  .gs-al .ic { width: 30px; height: 30px; font-size: 15px; }
+  .gs-p { font-size: 14px; padding: 4px 11px; }
+
+  /* 탁자 이름표: 작아도 읽히게 */
+  .pc-nm { font-size: 12px !important; padding: .15em .55em; }
+  .pc.wait::before { font-size: 12px; }
+
+  /* 겹친 창(역할 · 카드 · 등불): 확인 단추가 늘 손 닿는 아래에 */
+  .ov .ov-in > .row:last-child { position: sticky; bottom: 0; z-index: 3; padding: 14px 0 calc(env(safe-area-inset-bottom, 0px) + 10px); width: 100%;
+    justify-content: center; background: linear-gradient(180deg, transparent, rgba(5, 8, 18, .92) 35%); }
+  .ov .ov-in > .row:last-child .btn { min-height: 48px; }
+
+  /* 대기실: 내보내기 × 를 누르기 쉽게 */
+  .slot .x { min-width: 34px; min-height: 34px; font-size: 20px; }
+  .slot { min-height: 48px; }
+  .roomcode b { font-size: 30px; }
+
+  /* 대기실 · 판 위 탁자 장면을 조금 더 크게 */
+  .hall { --cw: 13.5%; }
+}
+
+/* 겹친 창이 화면보다 길면 위가 잘려 스크롤로도 못 보던 것: 가운데 두되 넘치면 위에서부터 */
+.ov { place-items: safe center; }
+
+@media (max-width: 600px) {
+  /* 경보는 한 줄로: 탁자(고를 곳)가 첫 화면에 들어오게 */
+  .gs-al small { display: none; }
+  .gs-al { padding: 8px 12px; }
+  .gs-al b { font-size: 14.5px; }
+  .gs-al .ic { width: 26px; height: 26px; font-size: 13px; }
+  .gstat { gap: 6px; }
+  /* 원정 카드 고르기: 카드를 크게 */
+  .ov .cards .mcard.static { width: min(40vw, 168px); }
+}
+@media (max-width: 900px) {
+  /* 끝 화면: 결과 → 한 판 더 → 정체 · 기록 순서로 */
+  .end-grid > section.stack { display: contents; }
+  .end-grid > section.stack > .end-hero { order: 0; }
+  .end-grid > aside.room-side { order: 1; display: contents; }
+  .end-grid > aside.room-side > .panel:not(.chatbox) { order: 1; }
+  .end-grid > section.stack > :not(.end-hero) { order: 2; }
+}
+
+/* ─────────────────────────────────────────────────────────────
+   휴대폰: 원탁 장면 대신 '자리 판' (2026-12-05)
+   사람마다 큼직한 카드로 떨어뜨려 놓고, 순서는 모두에게 같은 자리 순서(왕관이 읽는 순서대로 넘어간다).
+   단장 왕관 · 원정대 표식 · 표 인장 · 생각 중 · 고르기는 넓은 화면과 같은 요소를 그대로 쓴다
+   ───────────────────────────────────────────────────────────── */
+@media (max-width: 600px) {
+  .hall, .hall.lobby { aspect-ratio: auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px 8px; padding: 26px 10px 14px; border-radius: 16px;
+    background: linear-gradient(rgba(6, 9, 20, .8), rgba(6, 9, 20, .9)), var(--hallimg) center 55% / cover no-repeat, #070a14; --u: 3px; }
+  .hall .hall-v, .hall .hub { display: none; }
+  .hall .pc, .hall .pc.fig, .hall .pc.me { position: relative; left: auto !important; top: auto !important; z-index: 1 !important; width: auto; transform: none; --s: 1;
+    display: grid; justify-items: center; gap: 5px; transition: opacity .3s; animation: none; }
+  .hall .pc .pc-fr, .hall .pc.fig .pc-fr { position: relative; width: 100%; aspect-ratio: 1; border-radius: 14px; overflow: hidden; background: #111833;
+    border: 2px solid rgba(238, 241, 251, .14); box-shadow: 0 8px 18px -10px #000; transition: border-color .25s, box-shadow .25s, transform .2s; }
+  .hall .pc .pc-fr::after { display: none; }
+  .hall .pc .pc-pt, .hall .pc.fig .pc-pt { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 12%; -webkit-mask-image: none; mask-image: none; filter: none; transform: none; }
+  .hall .pc.fig .pc-pt { object-position: 50% 4%; transform: scale(1.25); transform-origin: 50% 0; }
+  .hall .pc .pc-nm { margin: 0; max-width: 100%; font-size: 12.5px !important; padding: 2px 6px; }
+  /* 나 */
+  .hall .pc.me .pc-fr { border-color: var(--teal); box-shadow: 0 0 0 2px rgba(127, 214, 207, .25), 0 8px 18px -10px #000; }
+  .hall .pc.me .pc-nm { color: var(--teal); }
+  /* 원정대: 금 테두리 + 표식 */
+  .hall .pc.on .pc-fr, .hall .pc.fig.on .pc-fr { border-color: var(--gold-hi); box-shadow: 0 0 0 2px rgba(242, 199, 107, .35), 0 0 18px rgba(242, 199, 107, .55); }
+  .hall .pc.on .pc-pt { filter: none; }
+  .hall .pc .pc-tok, .hall .pc.fig .pc-tok, .hall .pc.me .pc-tok { position: absolute; top: auto; bottom: 22px; left: auto; right: -4px; width: 30px; transform: scale(0); z-index: 4; }
+  .hall .pc.on .pc-tok { transform: scale(1); }
+  /* 단장 왕관은 카드 왼쪽 위 */
+  .hall .h-crown { width: 30px; }
+  /* 고를 수 있는 자리: 테두리가 숨 쉬듯 */
+  .hall .pc.pickable { cursor: pointer; }
+  .hall .pc.pickable .pc-fr, .hall .pc.fig.pickable .pc-fr { animation: seatBeckon 1.8s ease-in-out infinite; }
+  .hall .pc.pickable.on .pc-fr { animation: none; }
+  .hall .pc.pickable:active .pc-fr { transform: scale(.95); }
+  @keyframes seatBeckon { 50% { border-color: rgba(242, 199, 107, .7); box-shadow: 0 0 14px rgba(242, 199, 107, .45); } }
+  /* 표 · 확인 표시 */
+  .hall .pc .pc-chk, .hall .pc.fig .pc-chk { right: 4px; top: 4px; width: 22px; font-size: 12px; z-index: 5; }
+  .hall .pc .pc-seal, .hall .pc.fig .pc-seal { top: 62%; left: 62%; width: 58%; z-index: 4; }
+  .hall .pc.no .pc-pt { filter: saturate(.4) brightness(.55); }
+  /* 생각 중 말풍선: 카드 위 가운데 */
+  .hall .pc.wait::before { top: -13px; font-size: 12px; }
+  /* 지목 · 등불 · 끊김 */
+  .hall .pc.target .pc-fr { border-color: var(--red); box-shadow: 0 0 0 2px rgba(226, 86, 106, .4), 0 0 20px rgba(226, 86, 106, .8); }
+  .hall .pc.pick-lamp .pc-fr { border-color: var(--teal); box-shadow: 0 0 18px rgba(127, 214, 207, .8); }
+  .hall .pc.offline .pc-pt { filter: grayscale(1) brightness(.4); }
+  .hall .pc.offline .pc-nm::after { content: " · 끊김"; color: var(--dim); }
+  .hall .pc.past { opacity: .45; }
+  /* 그림자단이 드러날 때: 역할 그림을 카드 위에 덮는다 */
+  .hall .pc .pc-rl, .hall .pc.fig .pc-rl { position: absolute; inset: 0; left: 0; top: 0; width: 100%; height: 100%; aspect-ratio: auto; border: 0; border-radius: 0; box-shadow: none; transform: none; object-fit: cover; z-index: 2; }
+  .hall .pc.fig.showrole .pc-rl { transform: none; }
+  .hall .pc.evil.showrole .pc-fr { border-color: var(--red); }
+  /* 들어오고 나갈 때 · 판을 나눌 때는 제자리에서 살짝 */
+  .hall .pc.arrive, .hall .pc.fig.arrive { animation: seatIn .6s cubic-bezier(.2, .9, .3, 1) both; }
+  .hall.deal .pc { animation: seatIn .55s var(--d, 0ms) cubic-bezier(.2, .9, .3, 1) both; }
+  .hall .pc.leave { opacity: 0; transform: scale(.85); }
+  @keyframes seatIn { 0% { opacity: 0; transform: translateY(10px) scale(.85); } 100% { opacity: 1; transform: none; } }
+}
+@media (max-width: 340px) { .hall, .hall.lobby { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+/* 휴대폰 대기실: 아래 참가자 목록과 겹치니 자리 판은 빼고 초대 코드 · 판 시작을 맨 위로 */
+@media (max-width: 600px) { #lobbyHall { display: none; } }
+
+/* 휴대폰: 지금 눌러야 할 단추는 채팅 띠 바로 위에 떠 있다 */
+.mob-act { display: none; }
+@media (max-width: 900px) {
+  .mob-act:not([hidden]) { display: block; position: fixed; left: 0; right: 0; z-index: 41; bottom: calc(env(safe-area-inset-bottom, 0px) + 124px);
+    padding: 10px max(12px, env(safe-area-inset-left, 0px)) 8px; background: linear-gradient(180deg, transparent, rgba(9, 13, 28, .96) 40%); pointer-events: none; }
+  .mob-act .btn { pointer-events: auto; width: 100%; min-height: 52px; font-size: 17px; box-shadow: 0 10px 26px -8px rgba(0, 0, 0, .8), 0 0 0 1px rgba(255, 226, 160, .35); }
+  .mob-act .btn:disabled { opacity: .85; filter: saturate(.6); }
+  body.has-act.has-chat { padding-bottom: calc(200px + env(safe-area-inset-bottom, 0px)); }
+  body:has(.chatbox.float.open) .mob-act { display: none; }
+  /* 패널 안의 같은 단추는 휴대폰에선 숨긴다(두 번 보이지 않게) */
+  .board .dock .btn.myturn { display: none; }
+}
