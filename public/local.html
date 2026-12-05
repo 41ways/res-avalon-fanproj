@@ -12,7 +12,7 @@
 <link rel="icon" href="art/knights/crown.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=East+Sea+Dokdo&family=Gowun+Dodum&family=Nanum+Myeongjo:wght@700;800&family=Song+Myung&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=East+Sea+Dokdo&family=Gowun+Batang:wght@400;700&family=Gowun+Dodum&family=Nanum+Myeongjo:wght@400;700;800&family=Song+Myung&display=swap">
 <style>
 /* 밤의 탁자. 판 중에는 가운데 둥근 탁자(위에서 내려다본 모습)에 모두가 둘러앉고, 옆 칸에 원정 기록·할 일·연대기.
    눈에 보이는 상호작용: 대장 표식(왕관·횃불)이 탁자를 따라 옮겨 가고, 원정대 표식이 놓이고, 인장이 차례로 찍히고, 출정·결과 공개는 장면 연출 */
@@ -579,7 +579,7 @@ html[data-theme="bonghwa"] .brand h1 { font-family: "East Sea Dokdo", "Song Myun
 html[data-theme="bonghwa"] .brand p { font-family: "Song Myung", var(--f-head); }
 html[data-theme="bonghwa"] .quest .sh .n { inset: auto 0 14%; color: #EDE4D0; text-shadow: 0 1px 4px #000; font-size: clamp(13px, 2.2vw, 19px); }
 </style>
-<link rel="stylesheet" href="polish.css?v=1">
+<link rel="stylesheet" href="polish.css?v=2">
 </head>
 <body>
 <header class="hero" id="hero">
@@ -732,7 +732,7 @@ import { THEMES, THEME_IDS, ROLE_SIDE, artURL, titleHTML, J, P } from "./themes.
   function cine(cls, html, ms, block = true) {
     return new Promise(res => {
       const fx = $("fx"), el = document.createElement("div");
-      el.className = `cine ${cls}`; el.innerHTML = html + (block ? `<p class="cine-skip">눌러서 넘기기</p>` : "");
+      el.className = `cine ${cls}`; el.innerHTML = html + (block ? `<button class="skipb" type="button">건너뛰기<span>❯</span></button>` : "");
       fx.appendChild(el); if (block) fx.classList.add("block");
       let done = false;
       const end = () => {
@@ -740,7 +740,7 @@ import { THEMES, THEME_IDS, ROLE_SIDE, artURL, titleHTML, J, P } from "./themes.
         setTimeout(() => { el.remove(); if (!fx.querySelector(".cine:not(.band)")) fx.classList.remove("block"); res(); }, 420);
       };
       const t = setTimeout(end, ms * UI.speed);
-      if (block) el.addEventListener("click", () => { clearTimeout(t); end(); });
+      if (block) el.querySelector(".skipb").addEventListener("click", ev => { ev.stopPropagation(); clearTimeout(t); end(); });
     });
   }
   function band(title, sub, bad) {
@@ -877,7 +877,7 @@ import { THEMES, THEME_IDS, ROLE_SIDE, artURL, titleHTML, J, P } from "./themes.
     if (UI.revealing) return; UI.revealing = true; UI.fast = false;
     const g = G(), p = g.pending, ov = $("ov");
     const cards = [...ov.querySelectorAll(".rv .mcard")], m = cards.length;
-    const act = ov.querySelector(".rv-act"), hint = ov.querySelector(".rv-hint");
+    const act = ov.querySelector(".rv-act"), hint = ov.querySelector(".rv-skip");
     act.innerHTML = ""; if (hint) hint.hidden = false;
     let a = p.cards.slice(0, g.flipped).filter(x => x === "ok").length, f = g.flipped - a;
     if (g.flipped === 0) {
@@ -1508,13 +1508,17 @@ import { THEMES, THEME_IDS, ROLE_SIDE, artURL, titleHTML, J, P } from "./themes.
       <div class="rv-tally"><span class="a">${T.cardG} <b>${a}</b></span><span class="f">${T.cardB} <b>${f}</b></span></div>
       <p class="lead rv-note">${settled ? (ok ? `${T.okV}.` : `${T.cardB} ${p.fails}장.`) : p.need === 2 ? `이번 ${J(T.unit, "은", "는")} ${T.cardB} 2장이 나와야 ${T.dV}` : `${J(T.cardB, "이", "가")} 한 장이라도 섞이면 ${T.dV}`}</p>
       <div class="rv-act">${settled ? nextBtnHTML() : `<button class="btn gold big" data-act="flip">${g.flipped ? "이어서 공개" : "카드 공개"}</button>`}</div>
-      <p class="rv-hint" hidden>화면을 누르면 빨리 넘깁니다</p>
+      <div class="rv-skip" hidden><button class="btn sm skipb-in" data-act="rvFast">빨리 넘기기<span>❯</span></button></div>
     </div>`;
   }
 
   function legalHTML() {
-    return `<footer class="legal"><p>비공식·비영리 팬 프로젝트입니다. 『레지스탕스: 아발론』(Indie Boards &amp; Cards)의 진행 방식을 바탕으로 했고, 이름·인물·그림은 새로 만들었습니다(그림은 Gemini로 생성).<br>
-      권리자께서 문제를 알려 주시면 바로 내리겠습니다. 문의 <a href="mailto:gyolno2@naver.com">gyolno2@naver.com</a></p></footer>`;
+    return `<footer class="legal"><p>이 프로젝트는 보드게임 『레지스탕스: 아발론』을 구현한 학습 목적의 비공식 팬 프로젝트입니다.<br>
+      본 프로젝트는 비영리이며, 어떠한 수익도 발생시키지 않습니다.<br>
+      『레지스탕스: 아발론』의 명칭 및 관련 상표에 대한 모든 권리는 원권리자(Indie Boards &amp; Cards)에게 있습니다.<br>
+      게임 내 모든 이미지는 AI로 생성한 창작물입니다.<br>
+      원권리자의 요청이 있을 경우 즉시 프로젝트를 비공개 전환 또는 삭제하겠습니다.<br>
+      문의: <a href="mailto:gyolno2@naver.com">gyolno2@naver.com</a></p></footer>`;
   }
 
   function rulesHTML() {
@@ -1553,10 +1557,8 @@ import { THEMES, THEME_IDS, ROLE_SIDE, artURL, titleHTML, J, P } from "./themes.
 
   // ───────── 손 ─────────
   document.addEventListener("click", e => {
-    // 결과 공개 중 화면을 누르면 빨리 넘긴다
-    if (UI.revealing && e.target.closest("#ov")) { UI.fast = true; return; }
     const b = e.target.closest("[data-act]"); if (!b || b.disabled) return;
-    if (UI.busy && !["sound", "rules", "ov-x"].includes(b.dataset.act)) return;
+    if (UI.busy && !["sound", "rules", "ov-x", "rvFast"].includes(b.dataset.act)) return;
     const a = b.dataset.act, i = b.dataset.i != null ? +b.dataset.i : null, g = S.g;
     switch (a) {
       case "n-": case "n+": {
@@ -1564,6 +1566,7 @@ import { THEMES, THEME_IDS, ROLE_SIDE, artURL, titleHTML, J, P } from "./themes.
         if (n !== S.cfg.n) { S.cfg.n = n; S.cfg.opts = defaultOpts(n); S.cfg.lady = n >= 7; commit(); }
         break;
       }
+      case "rvFast": UI.fast = true; b.disabled = true; b.textContent = "넘기는 중"; break;
       case "opt": S.cfg.opts[b.dataset.k] = !S.cfg.opts[b.dataset.k]; commit(); break;
       case "lady": S.cfg.lady = !S.cfg.lady; commit(); break;
       case "vmode": S.cfg.voteMode = b.dataset.v; commit(); break;

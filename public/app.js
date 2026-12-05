@@ -117,7 +117,7 @@ function toast(msg) {
 function cine(cls, html, ms, block = true) {
   return new Promise(res => {
     const fx = $("fx"), el = document.createElement("div");
-    el.className = `cine ${cls}`; el.innerHTML = html + (block ? `<p class="cine-skip">눌러서 넘기기</p>` : "");
+    el.className = `cine ${cls}`; el.innerHTML = html + (block ? `<button class="skipb" type="button">건너뛰기<span>❯</span></button>` : "");
     fx.appendChild(el); if (block) fx.classList.add("block");
     let done = false;
     const end = () => {
@@ -125,7 +125,7 @@ function cine(cls, html, ms, block = true) {
       setTimeout(() => { el.remove(); if (!fx.querySelector(".cine:not(.band)")) fx.classList.remove("block"); res(); }, 420);
     };
     const t = setTimeout(end, ms * UI.speed);
-    if (block) el.addEventListener("click", () => { clearTimeout(t); end(); });
+    if (block) el.querySelector(".skipb").addEventListener("click", ev => { ev.stopPropagation(); clearTimeout(t); end(); });
   });
 }
 function band(title, sub, bad) {
@@ -222,8 +222,10 @@ function onState(prev, m) {
   if (g.step === "reveal" && !g.seats[g.me]?.seen && !UI.ov && !UI.intro) UI.ov = { k: "role" };
   if (g.step !== "reveal" && UI.ov?.k === "role" && UI.ov.auto) UI.ov = null;
   if (g.step === "voteResult" && moved) UI.voteFlash = true;
+  if (g.step === "vote" && g.myVote == null && (!pg || pg.step !== "vote") && !UI.ov && !UI.intro) UI.ov = { k: "vote" };
+  if (g.step !== "vote" && UI.ov?.k === "vote") UI.ov = null;
   if (g.step === "missionReveal" && UI.revealed[g.round] == null) UI.revealed[g.round] = moved ? "go" : "done";
-  if (g.step !== "missionReveal" && UI.ov?.k === "mission") UI.ov = null;
+  if (g.step !== "mission" && UI.ov?.k === "mission") UI.ov = null;
   if (g.step === "mission" && g.team.includes(g.me) && !g.myCard && moved) UI.ov = { k: "mission" };
   if (g.step === "end" && moved) { UI.ov = null; keepAwake(false); }
   if (g.step !== "end" && m.phase === "playing") keepAwake(true);
@@ -289,6 +291,7 @@ function render() {
   document.body.classList.toggle("ingame", view === "room" && !!R);
   document.body.classList.toggle("has-chat", view === "room" && !!R);
   $("hero").classList.toggle("title", view === "title");
+  const hb = $("heroBg"); if (hb) { const want = (view === "title" || (view === "room" && R)) ? img("bg") : img("gate"); if (!hb.getAttribute("src").endsWith(want)) hb.setAttribute("src", want); }
   if (view === "title") renderTitle();
   else if (view === "rooms") renderRooms();
   else if (!R) renderRooms();
@@ -333,9 +336,12 @@ function questHTML(g, r, sz) {
 }
 
 function legalHTML() {
-  return `<footer class="legal"><p>비공식·비영리 팬 프로젝트입니다. 보드게임 『레지스탕스: 아발론』(Indie Boards &amp; Cards)의 진행 방식을 바탕으로 했고,<br>
-    이름·인물·그림은 새로 만들었습니다(그림은 Gemini로 생성). 『레지스탕스: 아발론』 명칭과 상표의 권리는 원권리자에게 있습니다.<br>
-    권리자께서 문제를 알려 주시면 바로 비공개로 돌리거나 지우겠습니다. 문의 <a href="mailto:gyolno2@naver.com">gyolno2@naver.com</a></p></footer>`;
+  return `<footer class="legal"><p>이 프로젝트는 보드게임 『레지스탕스: 아발론』을 구현한 학습 목적의 비공식 팬 프로젝트입니다.<br>
+    본 프로젝트는 비영리이며, 어떠한 수익도 발생시키지 않습니다.<br>
+    『레지스탕스: 아발론』의 명칭 및 관련 상표에 대한 모든 권리는 원권리자(Indie Boards &amp; Cards)에게 있습니다.<br>
+    게임 내 모든 이미지는 AI로 생성한 창작물입니다.<br>
+    원권리자의 요청이 있을 경우 즉시 프로젝트를 비공개 전환 또는 삭제하겠습니다.<br>
+    문의: <a href="mailto:gyolno2@naver.com">gyolno2@naver.com</a></p></footer>`;
 }
 
 // ── 처음 화면 ──
@@ -414,10 +420,25 @@ function renderLobby() {
   }
   if (c.max > n) slots.push(`<div class="slot free">빈자리 ${c.max - n}</div>`);
   const espec = ["wisp", "newmoon", "wander"].filter(k => c.opts[k]).length;
-  const opts = ["watch", "wisp", "newmoon", "wander"].map(k => {
+  const picks = ["watch", "wisp", "newmoon", "wander"].map(k => {
     const on = !!c.opts[k], side = ROLE_SIDE[k], block = !on && side === "evil" && espec >= evil - 1;
-    return `<button class="opt" ${host ? `data-act="cfgOpt" data-k="${k}"` : "disabled"} aria-pressed="${on}" ${block && host ? "disabled" : ""}><span class="box"></span><span><span class="t">${roleName(k)}</span> <span class="d"><span class="${side === "good" ? "side-g" : "side-e"}">${T.side[side]}</span> · ${T.opts[k]}</span></span></button>`;
+    return `<button class="pk ${side} ${on ? "on" : ""} ${block ? "full" : ""}" ${host && !block ? `data-act="cfgOpt" data-k="${k}"` : "disabled"} aria-pressed="${on}" title="${T.opts[k]}">
+      <span class="pk-art"><img src="${roleArt(k, 0)}" alt=""><span class="pk-mark">${on ? "✓" : block ? "×" : "+"}</span></span>
+      <span class="pk-t">${roleName(k)}</span><span class="pk-s">${block ? "그림자단 자리가 없어요" : T.side[side]}</span><span class="pk-d">${T.opts[k]}</span></button>`;
+  }).join("") + `<button class="pk rule ${c.lamp ? "on" : ""}" ${host ? `data-act="cfgLamp"` : "disabled"} aria-pressed="${!!c.lamp}">
+      <span class="pk-art"><img src="${img("lantern")}" alt=""><span class="pk-mark">${c.lamp ? "✓" : "+"}</span></span>
+      <span class="pk-t">${T.lamp}</span><span class="pk-s">규칙 · 7명 이상 추천</span><span class="pk-d">둘째·셋째·넷째 ${T.unit} 뒤 한 사람의 편을 몰래 본다</span></button>`;
+  // 이번 판의 패: 바뀐 자리만 뒤집히고, 새로 생긴 자리는 날아 들어온다
+  const prev = UI.deck?.code === R.code ? UI.deck : null;
+  const deckCards = (arr, side) => arr.map((r, k) => {
+    const was = prev?.[side]?.[k], cls = !prev ? "deal" : was === undefined ? "deal" : was !== r ? "flip" : "";
+    return `<div class="dc ${side === "g" ? "good" : "evil"} ${cls}" style="--i:${prev ? 0 : k + (side === "e" ? comp.g.length : 0)}"><div class="dc-in">
+      <div class="dc-face"><img src="${roleArt(r, k)}" alt=""><span class="cap">${roleName(r)}</span>${["star", "assassin"].includes(r) ? `<span class="dc-fix">항상</span>` : ""}</div>
+      <div class="dc-back" style="background-image:url(${img("back")})"></div></div></div>`;
   }).join("");
+  const deck = `<div class="deck"><div class="deck-side good"><p class="deck-h">${T.side.good} <b>${good}</b></p><div class="deck-row">${deckCards(comp.g, "g")}</div></div>
+    <div class="deck-side evil"><p class="deck-h">${T.side.evil} <b>${evil}</b></p><div class="deck-row">${deckCards(comp.e, "e")}</div></div></div>`;
+  UI.deck = { code: R.code, g: comp.g, e: comp.e };
   const seg = (key, cur, items) => `<div class="seg" role="group">${items.map(([v, t]) => `<button ${host ? `data-act="cfgSet" data-k="${key}" data-v="${v}"` : "disabled"} aria-pressed="${String(cur) === String(v)}">${t}</button>`).join("")}</div>`;
   const themes = THEME_IDS.map(k => { const t = THEMES[k]; return `<button ${host ? `data-act="cfgSet" data-k="theme" data-v="${k}"` : "disabled"} aria-pressed="${c.theme === k}"><img src="${artURL(k, "bg")}" alt=""><span class="t">${t.title}</span><span class="d">${t.pick}</span></button>`; }).join("");
   const url = `${location.origin}${location.pathname}?r=${R.code}`;
@@ -430,10 +451,9 @@ function renderLobby() {
       <section class="panel stack">
         <div><p class="kicker">이번 판${host ? "" : " · 방장이 정합니다"}</p><h3>설정</h3></div>
         ${THEME_IDS.length > 1 ? `<div class="themes">${themes}</div>` : ""}
-        <div class="comp">${chips(comp.g, "good")}${chips(comp.e, "evil")}</div>
+        ${deck}
         <p class="note">${J(roleName("star"), "과", "와")} ${J(roleName("assassin"), "은", "는")} 항상 들어갑니다. 빈자리는 ${J(roleName("guard"), "과", "와")} ${roleName("spy")}${P(roleName("spy"), "이", "가")} 채웁니다. 사람 수가 바뀌면 기본 구성으로 돌아갑니다${host ? `(직접 바꾸면 그대로 둡니다 · <button class="btn sm ghost" data-act="cfgReset" style="padding:2px 8px">기본으로</button>)` : ""}.</p>
-        <div class="opts">${opts}</div>
-        <div class="opts"><button class="opt" ${host ? `data-act="cfgLamp"` : "disabled"} aria-pressed="${!!c.lamp}"><span class="box"></span><span><span class="t">${T.lamp}</span> <span class="d"><span class="side-r">규칙</span> · 둘째·셋째·넷째 ${T.unit} 뒤, 한 사람의 편을 몰래 살펴본다 (7명 이상 추천)</span></span></button></div>
+        <div><p class="sub-h pick-h">${host ? "넣고 뺄 역할 · 카드를 눌러 고르세요" : "넣고 뺄 역할 · 방장이 고릅니다"}</p><div class="picks">${picks}</div></div>
         <div class="row"><span class="sub-h">토론 타이머</span>${seg("timer", c.timer, [[0, "없음"], [60, "1분"], [120, "2분"], [180, "3분"]])}</div>
         ${host ? `<div class="row"><span class="sub-h">최대 인원</span>${seg("max", c.max, [[5, "5"], [6, "6"], [7, "7"], [8, "8"], [9, "9"], [10, "10"]])}</div>
           <div class="row"><button class="opt" data-act="cfgPriv" aria-pressed="${!!c.priv}" style="width:auto"><span class="box"></span><span><span class="t" style="font-size:15px">비공개 방</span></span></button></div>` : ""}
@@ -488,7 +508,7 @@ function boardSkeleton() {
   if ($("board")) return;
   UI.roomsDrawn = false;
   $("main").innerHTML = `<div class="board" id="board">
-    <div class="left"><div class="stage-wrap" id="stageWrap"></div><section class="panel chron" id="chron"></section></div>
+    <div class="left"><div class="gstat" id="gstat" aria-live="polite"></div><div class="stage-wrap" id="stageWrap"></div><section class="panel chron" id="chron"></section></div>
     <aside class="side"><div class="panel qt" id="qtrack"></div><section class="panel dock" id="dock"></section>${chatHTML()}</aside></div>`;
   scrollChat();
 }
@@ -600,6 +620,7 @@ function renderStage() {
     if (g.step === "reveal" && s.seen) cls.push("seen");
     if (g.step === "team" && me === g.leader) { a = "pick"; cls.push("pickable"); }
     if (g.step === "vote" && g.voted?.[i]) cls.push("voted");
+    if (waitingSeats(g).includes(i)) cls.push("wait");
     if (g.step === "voteResult" && lastVote) {
       const v = lastVote.votes[i]; seal = v ? "seal_yes" : "seal_no"; cls.push("sv", v ? "yes" : "no"); label += v ? ", 찬성" : ", 반대";
       if (UI.voteFlash) { cls.push("anim"); el.style.setProperty("--d", `${200 + order.indexOf(i) * 150}ms`); }
@@ -628,6 +649,64 @@ function renderStage() {
   if (crownOn) floatTo($("hCrown"), st.querySelector(`.pc[data-i="${g.leader}"]`), "crown"); else $("hCrown").classList.add("off");
   if (g.lamp && g.step !== "assassin") floatTo($("hLamp"), st.querySelector(`.pc[data-i="${g.lamp.holder}"]`), "lamp"); else $("hLamp").classList.add("off");
   renderHub();
+}
+// ── 상황 띠: 지금 누가 무엇을 하는지, 누가 아직인지, 무엇이 위험한지 크게 ──
+function waitingSeats(g) {
+  if (g.step === "vote") return g.seats.map((_, i) => i).filter(i => !g.voted?.[i]);
+  if (g.step === "mission") return g.team.filter((_, k) => !g.carded?.[k]);
+  if (g.step === "reveal") return g.seats.map((_, i) => i).filter(i => !g.seats[i].seen);
+  return [];
+}
+function scoreNow(g) {
+  let ok = 0, fail = 0;
+  for (let r = 0; r < 5; r++) { const q = shownQuest(g, r); if (q?.result === "ok") ok++; else if (q?.result === "fail") fail++; }
+  return { ok, fail };
+}
+function alertsNow(g) {
+  const { ok, fail } = scoreNow(g), out = [], live = !["assassin", "end"].includes(g.step);
+  if (!live) return out;
+  if ((g.step === "team" || g.step === "vote") && g.rejects === 4)
+    out.push({ key: `r4-${g.round}`, cls: "bad pulse", icon: "⚠", t: `이번 원정대도 부결되면 ${J(SIDE().evil, "이", "가")} 바로 이깁니다`, s: `부결 4 / 5 · 다섯 번째 부결은 곧 패배` });
+  else if ((g.step === "team" || g.step === "vote") && g.rejects === 3)
+    out.push({ key: `r3-${g.round}`, cls: "warn", icon: "!", t: `부결이 세 번 쌓였습니다`, s: `두 번 더 부결되면 ${SIDE().evil} 승리` });
+  if (fail === 2) out.push({ key: "f2", cls: "bad", icon: "☠", t: `${T.unit} 한 번만 더 ${T.dIf} ${SIDE().evil} 승리`, s: `${J(SIDE().good, "은", "는")} 남은 ${T.unit}${P(T.unit, "을", "를")} 모두 지켜야 합니다` });
+  if (ok === 2) out.push({ key: "o2", cls: "good", icon: "★", t: `${T.unit} 한 번만 더 성공하면 ${J(SIDE().good, "이", "가")} 세 번째 승리`, s: `그래도 끝이 아닙니다 · ${J(roleName("assassin"), "이", "가")} ${J(roleName("star"), "을", "를")} 찾으면 뒤집힙니다` });
+  if (needTwo(g.n, g.round) && ["team", "vote", "mission"].includes(g.step))
+    out.push({ key: `two-${g.round}`, cls: "info", icon: "②", t: `이번 ${J(T.unit, "은", "는")} ${T.cardB} 2장이 나와야 ${T.dV}`, s: `${T.cardB} 1장이면 그대로 ${T.okShort}` });
+  return out;
+}
+function renderStatus() {
+  const g = G(), el = $("gstat"); if (!el || !g) return;
+  const me = g.me, need = g.sizes[g.round], L = g.leader === me;
+  const who = i => `<b class="who ${i === me ? "me" : ""}">${i === me ? "나" : esc(nameAt(i))}</b>`;
+  const wait = waitingSeats(g), { ok, fail } = scoreNow(g);
+  let main = "", mine = false, tone = "";
+  switch (g.step) {
+    case "reveal": mine = !g.seats[me].seen; main = mine ? "내 역할을 확인하세요" : "다른 사람들이 역할을 확인하는 중"; break;
+    case "team": mine = L; main = L ? `내가 ${T.leader}입니다 · 탁자에서 원정대 <em>${need}명</em>을 고르세요` : `${T.leader} ${who(g.leader)}${P(nameAt(g.leader), "이", "가")} 원정대 <em>${need}명</em>을 고르는 중`; break;
+    case "vote": mine = g.myVote == null; main = mine ? `표를 내세요 · 이 원정대를 보낼까요?` : `표결 중 · 모두 내면 한꺼번에 열립니다`; break;
+    case "voteResult": {
+      const h = g.history[g.history.length - 1];
+      if (UI.voteFlash) { main = "표를 하나씩 엽니다"; clearTimeout(UI.statusT); UI.statusT = setTimeout(renderStatus, 900 + g.n * 150); break; }   // 인장이 다 찍히기 전에 결과를 말하지 않는다
+      tone = h.ok ? "ok" : "badtone"; main = h.ok ? `가결 · 원정대가 출발합니다` : `부결 · ${J(T.mark, "이", "가")} 옆 사람에게 넘어갑니다`; break;
+    }
+    case "mission": { const on = g.team.includes(me); mine = on && !g.myCard; main = mine ? `원정대원입니다 · 몰래 카드를 내세요` : on ? `카드를 냈습니다 · 다른 원정대원을 기다리는 중` : `원정대 ${teamNames(g.team)}${P(nameAt(g.team[g.team.length - 1]), "이", "가")} 몰래 카드를 내는 중`; break; }
+    case "missionReveal": main = `${ORD[g.round]} ${T.unit} 결과 공개`; break;
+    case "lamp": mine = g.lamp?.holder === me; main = mine ? `${J(T.lamp, "을", "를")} 들었습니다 · 한 사람의 편을 몰래 살펴보세요` : `${who(g.lamp.holder)}${P(nameAt(g.lamp.holder), "이", "가")} ${T.lamp}${/[가-힣]/.test(T.lamp.slice(-1)) && (T.lamp.charCodeAt(T.lamp.length - 1) - 0xAC00) % 28 && (T.lamp.charCodeAt(T.lamp.length - 1) - 0xAC00) % 28 !== 8 ? "으로" : "로"} 한 사람을 살펴보는 중`; break;
+    case "assassin": mine = g.seats[me]?.role === "assassin"; tone = "badtone"; main = mine ? `${roleName("star")}${P(roleName("star"), "이라고", "라고")} 생각하는 사람을 지목하세요 · 단 한 번` : `${J(roleName("assassin"), "이", "가")} ${J(roleName("star"), "을", "를")} 찾는 중 · 맞히면 ${SIDE().evil}의 역전승`; break;
+  }
+  const waitHTML = wait.length && ["vote", "mission", "reveal"].includes(g.step)
+    ? `<div class="gs-wait"><span class="gs-wk">아직 ${g.step === "vote" ? "표를 안 낸" : g.step === "mission" ? "카드를 안 낸" : "확인 안 한"} 사람</span>${wait.map(i => `<span class="gs-p ${i === me ? "me" : ""}">${i === me ? "나" : esc(nameAt(i))}</span>`).join("")}</div>`
+    : ["vote", "mission"].includes(g.step) ? `<div class="gs-wait done"><span class="gs-wk">모두 냈습니다 · 곧 공개</span></div>` : "";
+  const al = alertsNow(g);
+  el.className = `gstat ${mine ? "mine" : ""} ${tone}`;
+  el.innerHTML = `<div class="gs-main"><span class="gs-dot"></span><p class="gs-t">${main}</p>
+      <span class="gs-score" title="먼저 3번 가져가는 쪽이 이깁니다"><span class="g">${SIDE().good} ${ok}</span><i>:</i><span class="e">${fail} ${SIDE().evil}</span></span></div>
+    ${waitHTML}${al.map(a => `<div class="gs-al ${a.cls}"><span class="ic">${a.icon}</span><span><b>${a.t}</b><small>${a.s}</small></span></div>`).join("")}`;
+  // 처음 생긴 경보는 화면 가운데에도 한 번 크게
+  UI.alerted = UI.alerted || {};
+  const fresh = al.find(a => !UI.alerted[`${R.code}:${a.key}`] && a.cls !== "info");
+  if (fresh && $("ov").hidden && !UI.intro) { UI.alerted[`${R.code}:${fresh.key}`] = 1; band(fresh.t, fresh.s, fresh.cls.includes("bad")); }
 }
 function renderHub() {
   const g = G(), n = g.n, need = g.sizes[g.round];
@@ -686,6 +765,7 @@ function renderBoard() {
   tickTimer();
   renderDock();
   $("chron").innerHTML = `<h3>연대기<small>표는 모두 공개 정보</small></h3>${logHTML()}`;
+  renderStatus();
   if (!$("chatlog")?.childElementCount && chat.length) renderChat();
   UI.voteFlash = false;
 }
@@ -723,7 +803,8 @@ function renderDock() {
       const k = (g.voted || []).filter(Boolean).length;
       a = `<div><p class="kicker">표결 · ${k} / ${n} 냄</p><h3>이 원정대를 보낼까요?</h3></div>
         <p class="lead">원정대 <b>${teamNames(g.team)}</b> · ${T.leader} ${leaderName}<br>모두 내기 전에는 바꿀 수 있고, 다 모이면 한꺼번에 공개됩니다.</p>
-        <div class="vbtns"><button class="y ${g.myVote == null ? "myturn" : ""}" data-act="vote" data-v="1" aria-pressed="${g.myVote === true}"><img src="${img("seal_yes")}" alt=""><span class="t">찬성</span><small>보낸다</small></button>
+        ${g.myVote == null ? `<button class="btn gold big wide myturn" data-act="openVote">표 내러 가기</button>` : ""}
+        <div class="vbtns"><button class="y" data-act="vote" data-v="1" aria-pressed="${g.myVote === true}"><img src="${img("seal_yes")}" alt=""><span class="t">찬성</span><small>보낸다</small></button>
           <button class="n" data-act="vote" data-v="0" aria-pressed="${g.myVote === false}"><img src="${img("seal_no")}" alt=""><span class="t">반대</span><small>막는다</small></button></div>`;
       break;
     }
@@ -833,6 +914,10 @@ function roleFace() {
 function renderOv() {
   const ov = $("ov"), o = UI.ov, g = view === "room" ? G() : null;
   ov.classList.remove("rv", "tense");
+  const SCN = { role: "vow", mission: "road", vote: "hall" };
+  ov.classList.toggle("scene", !!o && !!SCN[o.k]);
+  ov.classList.toggle("voting", !!o && o.k === "vote");
+  if (o && SCN[o.k]) ov.style.setProperty("--scene", `url(${img(SCN[o.k])})`);
   if (g && g.step === "missionReveal" && (UI.revealed[g.round] === "go" || UI.revealed[g.round] === "running" || UI.reopen) && !o) {
     ov.classList.add("rv");
     const key = `reveal${g.round}`, cur = ov.querySelector(".ov-in[data-key]");
@@ -854,6 +939,19 @@ function renderOv() {
       ${UI.roleOpen ? roleFace() : `<button class="flipcard" data-act="roleShow" aria-label="카드 뒤집기"><img class="ov-back" src="${img("back")}" alt=""></button><p class="lead">카드를 눌러 뒤집으세요.</p>`}
       <div class="row" style="justify-content:center">${UI.roleOpen ? `<button class="btn" data-act="roleHide">가리기</button>` : `<button class="btn gold big" data-act="roleShow">카드 뒤집기</button>`}
       ${g.step === "reveal" && !seen ? `<button class="btn gold big" data-act="seen" ${UI.roleOpen ? "" : "disabled"}>확인했어요</button>` : `<button class="btn" data-act="ov-x">닫기</button>`}</div></div>`;
+  } else if (o.k === "vote" && g?.step === "vote") {
+    const k = (g.voted || []).filter(Boolean).length, tries = g.history.filter(h => h.round === g.round).length + 1;
+    const team = g.team.map((i, j) => `<figure class="vt-m ${i === g.me ? "me" : ""}" style="--i:${j}"><img src="${i === g.me ? portraitOf(g.seats[i].id) : figureOf(g.seats[i].id)}" alt=""><figcaption>${esc(nameAt(i))}${i === g.me ? " · 나" : ""}</figcaption></figure>`).join("");
+    h = `<div class="ov-in vote-in"><p class="kicker">${ORD[g.round]} ${T.unit} · ${T.leader} ${esc(nameAt(g.leader))}의 ${tries}번째 제안</p>
+      <h2>이 원정대를 보낼까요?</h2>
+      <div class="vt-team">${team}</div>
+      ${g.rejects === 4 ? `<p class="warn">이번에도 부결되면 ${J(SIDE().evil, "이", "가")} 바로 이깁니다.</p>` : ""}
+      <div class="vt-seals ${o.cast != null ? `cast ${Date.now() - o.castAt > 700 ? "still" : ""}` : ""}">
+        <button class="vt-s y ${o.cast === true ? "go" : ""}" data-act="voteOv" data-v="1" aria-pressed="${g.myVote === true}"><img src="${img("seal_yes")}" alt=""><span class="t">찬성</span><small>보낸다</small></button>
+        <span class="vt-or">또는</span>
+        <button class="vt-s n ${o.cast === false ? "go" : ""}" data-act="voteOv" data-v="0" aria-pressed="${g.myVote === false}"><img src="${img("seal_no")}" alt=""><span class="t">반대</span><small>막는다</small></button></div>
+      <p class="lead vt-note">표는 모두 낸 뒤 한꺼번에 열립니다 · 지금 ${k} / ${g.n} 냄</p>
+      <button class="btn ghost sm" data-act="ov-x">탁자 먼저 보기</button></div>`;
   } else if (o.k === "mission" && g?.step === "mission") {
     const good = ROLE_SIDE[g.seats[g.me].role] === "good";
     const btn = c => `<button class="mcard static" data-act="card" data-v="${c}" ${good && c === "fail" ? "disabled" : ""} aria-label="${c === "ok" ? T.cardG : T.cardB}">${faceHTML(c)}${good && c === "fail" ? `<span class="dis">${J(SIDE().good, "은", "는")}<br>${T.cardG}만</span>` : ""}</button>`;
@@ -887,7 +985,7 @@ function revealHTML() {
     <div class="rv-tally"><span class="a">${T.cardG} <b>${a}</b></span><span class="f">${T.cardB} <b>${f}</b></span></div>
     <p class="lead rv-note">${done ? (ok ? (p.fails ? `${T.cardB} ${p.fails}장이 나왔지만 2장이 필요한 ${T.unit}이라 ${T.okShort}입니다.` : T.okNote) : `${T.cardB} ${p.fails}장. 원정대 안에 ${J(SIDE().evil, "이", "가")} 있습니다.`) : p.need === 2 ? `이번 ${J(T.unit, "은", "는")} ${T.cardB} 2장이 나와야 ${T.dV}` : `${J(T.cardB, "이", "가")} 한 장이라도 섞이면 ${T.dV}`}</p>
     <div class="rv-act">${done ? revealNext() : ""}</div>
-    <p class="rv-hint" ${done ? "hidden" : ""}>화면을 누르면 빨리 넘깁니다</p>
+    <div class="rv-skip" ${done ? "hidden" : ""}><button class="btn sm skipb-in" data-act="rvFast">빨리 넘기기<span>❯</span></button></div>
   </div>`;
 }
 // 결과 공개: 섞고 → 한 장씩(뒤로 갈수록 오래) → 판정 도장. 모두의 화면에서 같은 박자로 돈다
@@ -938,7 +1036,7 @@ async function runReveal() {
   ov.querySelector(".rv-bg")?.classList.add("on");
   const head = ov.querySelector(".rv-head"); if (head) head.innerHTML = `<p class="vstamp ${ok ? "ok" : "fail"}">${ok ? T.okV : T.failV}</p>`;
   SFX.stamp(); (ok ? SFX.ok : SFX.fail)(); flash(ok ? "gold" : "red"); shake(inn); sparks(ok ? "gold" : "ember");
-  const hint = ov.querySelector(".rv-hint"); if (hint) hint.hidden = true;
+  const hint = ov.querySelector(".rv-skip"); if (hint) hint.hidden = true;
   const note = ov.querySelector(".rv-note");
   if (note) note.innerHTML = ok ? (p.fails ? `${T.cardB} ${p.fails}장이 나왔지만 2장이 필요한 ${T.unit}이라 ${T.okShort}입니다.` : T.okNote) : `${T.cardB} ${p.fails}장. 원정대 안에 ${J(SIDE().evil, "이", "가")} 있습니다.`;
   await wait(700);
@@ -971,8 +1069,6 @@ function rulesHTML() {
 
 // ───────── 손 ─────────
 document.addEventListener("click", e => {
-  if (UI.revealing && e.target.closest("#ov .rv")) { UI.fast = true; }
-  if (e.target.closest("#ov .rv") && G() && UI.revealed[G().round] === "running") UI.fast = true;
   const b = e.target.closest("[data-act]"); if (!b || b.disabled) return;
   const a = b.dataset.act, i = b.dataset.i != null ? +b.dataset.i : null, g = G();
   switch (a) {
@@ -982,13 +1078,14 @@ document.addEventListener("click", e => {
     case "sound": pref.sound = !pref.sound; LS.set("ra.pref", pref); renderTop(); if (pref.sound) SFX.ding(); break;
     case "rules": UI.ov = { k: "rules" }; renderOv(); break;
     case "ov-x": UI.ov = null; renderOv(); break;
+    case "rvFast": UI.fast = true; b.disabled = true; b.textContent = "넘기는 중"; break;
     case "create": { const nm = needName(); if (!nm) return; send({ t: "create", name: nm, title: $("rt").value, priv: $("rp").checked, theme: LS.get("ra.theme", "knights") }); break; }
     case "joinRoom": { const nm = needName(); if (!nm) return; send({ t: "join", code: b.dataset.code, name: nm }); break; }
     case "joinCode": { const nm = needName(); if (!nm) return; const c = ($("jc").value || "").trim().toUpperCase(); if (c.length !== 4) { toast("네 글자 코드를 적어 주세요"); return; } send({ t: "join", code: c, name: nm }); break; }
     case "copy": navigator.clipboard?.writeText(b.dataset.v).then(() => toast("초대 링크를 복사했어요"), () => toast(b.dataset.v)); break;
     case "kick": send({ t: "kick", id: +b.dataset.id }); break;
-    case "cfgOpt": send({ t: "cfg", opt: b.dataset.k }); break;
-    case "cfgLamp": send({ t: "cfg", lamp: !R.cfg.lamp }); break;
+    case "cfgOpt": send({ t: "cfg", opt: b.dataset.k }); SFX.flip(); break;
+    case "cfgLamp": send({ t: "cfg", lamp: !R.cfg.lamp }); SFX.flip(); break;
     case "cfgPriv": send({ t: "cfg", priv: !R.cfg.priv }); break;
     case "cfgReset": send({ t: "cfg", reset: true }); break;
     case "cfgSet": { const k = b.dataset.k, v = k === "theme" ? b.dataset.v : +b.dataset.v; send({ t: "cfg", [k]: v }); break; }
@@ -1005,6 +1102,15 @@ document.addEventListener("click", e => {
     case "pick": act({ a: "pick", i }); SFX.place(); break;
     case "propose": act({ a: "propose" }); SFX.whoosh(); break;
     case "vote": act({ a: "vote", v: b.dataset.v === "1" }); SFX.seal(b.dataset.v === "1"); break;
+    case "openVote": UI.ov = { k: "vote" }; renderOv(); break;
+    case "voteOv": {
+      const box = b.closest(".vt-seals"); if (!box || box.classList.contains("cast")) break;
+      const yes = b.dataset.v === "1"; box.classList.add("cast"); b.classList.add("go"); SFX.seal(yes);
+      if (UI.ov) { UI.ov.cast = yes; UI.ov.castAt = Date.now(); }
+      act({ a: "vote", v: yes });
+      setTimeout(() => { if (UI.ov?.k === "vote") { UI.ov = null; renderOv(); } }, 900);
+      break;
+    }
     case "next": UI.reopen = false; act({ a: "next" }); break;
     case "openMission": UI.ov = { k: "mission" }; renderOv(); break;
     case "card": {

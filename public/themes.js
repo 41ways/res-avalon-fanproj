@@ -5,7 +5,7 @@ export const ROLE_SIDE = { guard: "good", star: "good", watch: "good", spy: "evi
 export const ROLE_ORDER = ["star", "watch", "guard", "assassin", "wisp", "newmoon", "wander", "spy"];
 
 // 그림: 테마 폴더에 없으면 common 폴더. 확장자가 webp 가 아니면 ext 에 적는다
-const COMMON = { table: "webp", seal_yes: "webp", seal_no: "webp", lantern: "svg" };
+const COMMON = { table: "webp", seal_yes: "webp", seal_no: "webp", lantern: "webp", parchment: "webp", gate: "webp", vow: "webp", road: "webp" };
 
 export const THEMES = {
   knights: {
