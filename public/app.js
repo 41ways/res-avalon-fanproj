@@ -348,6 +348,9 @@ function legalHTML() {
     문의: <a href="mailto:gyolno2@naver.com">gyolno2@naver.com</a></p></footer>`;
 }
 
+const VIDEO_ID = "C2feZBsDHlY";
+const videoCard = () => `<a class="vcard" href="https://www.youtube.com/watch?v=${VIDEO_ID}" target="_blank" rel="noopener noreferrer" aria-label="규칙 설명 영상 보기 (유튜브, 새 탭)"><span class="vc-thumb"><img src="https://i.ytimg.com/vi/${VIDEO_ID}/mqdefault.jpg" alt="" width="320" height="180"><span class="vc-play" aria-hidden="true"></span></span><span class="vc-txt"><small>글보다 빠르게</small><b>영상으로 규칙 익히기</b><span class="vc-go">유튜브에서 보기 ↗</span></span></a>`;
+
 // ── 처음 화면 ──
 function renderTitle() {
   const themes = THEME_IDS.map(k => { const t = THEMES[k]; return `<button data-act="pickTheme" data-v="${k}" aria-pressed="${T.id === k}"><img src="${artURL(k, "bg")}" alt=""><span class="t">${t.title}</span><span class="d">${t.pick}</span></button>`; }).join("");
@@ -1056,6 +1059,7 @@ function rulesHTML() {
   const codex = ROLE_ORDER.map(k => { const r = T.roles[k]; return `<div class="ent"><img src="${roleArt(k, 0)}" alt=""><div><div class="nm">${r.name} <span class="note">${SIDE()[ROLE_SIDE[k]]}</span></div><div class="ds">${r.blurb}</div></div></div>`; }).join("");
   return `<div class="ov-in" style="width:min(100%,900px)"><button class="btn sm ov-close" data-act="ov-x">닫기</button>
     <h2>${T.title} 놀이법</h2>
+    ${videoCard()}
     <div class="rules">
       <div><h3>이야기</h3><p>${T.story}</p></div>
       <div><h3>모이기</h3><p>한 사람이 방을 만들고 네 글자 초대 코드나 링크를 나눕니다. 5~10명이 각자 폰이나 컴퓨터로 들어오면 방장이 시작합니다. 말은 같은 자리에서 하거나 음성 통화로, 아니면 화면 옆 이야기 칸으로 합니다.</p></div>

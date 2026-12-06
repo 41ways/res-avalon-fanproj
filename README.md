@@ -5,6 +5,8 @@
 
 **하러 가기: https://res-avalon-fanproj.41ways.workers.dev/**
 
+**설명 영상** — https://www.youtube.com/watch?v=C2feZBsDHlY (규칙 창 맨 위에 영상 카드가 있다)
+
 ![대기실 — 들어온 사람이 탁자 건너편 의자에 앉는다](docs/lobby.webp)
 
 ## 화면
